@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Корзина и заявка | Блик</title>
+<meta name="description" content="Ваш набор услуг, цена, срок и заявка на детейлинг.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0a0a0c">
+<link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:slnt,wght@-12..0,400..900&display=swap">
+<script>document.documentElement.className='js'</script>
+<script src="data.js" defer blocking="render"></script>
+<script src="js/calc.js" defer blocking="render"></script>
+<script src="js/zones.js" defer></script>
+<script src="js/app.js" defer blocking="render"></script>
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
+</head>
+<body class="p-cart">
+<a class="skip" href="#main">К содержанию</a>
+<header class="header"><div class="wrap header-in">
+  <a class="logo" href="index.html"><svg class="logo-svg" viewBox="-14 -7 164 54" role="img" aria-label="Блик"><g transform="skewX(-10)"><g fill="currentColor"><path fill-rule="evenodd" d="M0 0H29V9H10V15H19A12.5 12.5 0 0 1 19 40H0ZM10 24V31H18.500A3.500 3.500 0 0 0 18.500 24Z"/><path d="M41 0H69V40H59V9H51V27C51 36 47 40 37 40V31C40 31 41 30 41 27Z"/><path d="M76 0H86V40H76ZM100 0H110V40H100ZM117 0H127V15L138 0H150L136.500 18.500 151 40H139L130 25.500 127 29.500V40H117Z"/></g><path fill="#e3142a" d="M82 47H92L105 -7H95Z"/></g></svg></a>
+  <nav class="nav" aria-label="Основное меню"><a href="services.html">Услуги</a><a href="about.html">О студии</a><a href="care.html">Уход</a><a href="faq.html">Вопросы</a><a href="contacts.html">Контакты</a></nav>
+  <button class="city-btn" type="button" popovertarget="city-pop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.500 7-11.500a7 7 0 0 0-14 0C5 14.500 12 21 12 21zM12 11.500a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg><span data-city>Город</span></button>
+  <a class="head-tel" data-phone-link href="contacts.html" aria-label="Позвонить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A15 15 0 0 1 4 5a1 1 0 0 1 1-1z"/></svg><span data-phone-text>Телефон</span></a>
+  <a class="cart-btn" href="cart.html" data-cart aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4zM8.500 8V6.500a3.500 3.500 0 0 1 7 0V8"/></svg><span class="cart-txt">Корзина</span><b class="badge" hidden></b></a>
+</div></header>
+<main id="main">
+<div class="wrap cart">
+  <h1>Корзина</h1>
+  <div class="cart-grid">
+    <section aria-label="Выбранные услуги">
+      <fieldset class="seg" id="cars"><legend class="sr">Тип машины</legend></fieldset>
+      <div class="empty" id="empty" hidden><p>Корзина для <span id="empty-car">седана</span> пуста. Выберите услуги, и они появятся здесь с&nbsp;ценой и&nbsp;сроком.</p><a class="btn" href="services.html"><span>Выбрать услуги</span></a></div>
+      <div id="full" hidden>
+        <ul class="lines" id="lines"></ul>
+        <div id="tips"></div>
+        <div class="sum" id="sum"><p id="before"></p><p id="disc"></p><p class="hint" id="hint"></p>
+          <p class="big">от <span data-total></span></p><p data-days></p>
+          <p class="note">Точную цену назовём после осмотра, до начала работы.</p></div>
+        <p class="line-acts"><a href="services.html">Добавить ещё</a><button class="link" type="button" id="share">Скопировать ссылку</button><button class="link" type="button" id="clear">Очистить</button></p>
+      </div>
+      <fieldset class="extra" id="discuss"><legend>Обсудить на осмотре</legend></fieldset>
+    </section>
+    <section class="form-box" aria-labelledby="ft">
+      <h2 id="ft">Заявка</h2>
+      <p id="form-note"></p>
+      <form id="form" novalidate>
+        <div class="field" data-field="name"><label for="f-name">Имя</label><input id="f-name" name="name" type="text" autocomplete="name" maxlength="80" required aria-describedby="e-name"><p class="err" id="e-name"></p></div>
+        <div class="field" data-field="phone"><label for="f-phone">Телефон</label><input id="f-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 (___) ___-__-__" required aria-describedby="e-phone"><p class="err" id="e-phone"></p></div>
+        <div class="field wide"><label for="f-city">Студия</label><select id="f-city" name="city"></select></div>
+        <div class="field"><label for="f-model">Марка и модель <small>необязательно</small></label><input id="f-model" name="model" type="text" autocomplete="off" maxlength="80"></div>
+        <div class="field" data-field="day"><label for="f-day">Удобный день <small>необязательно</small></label><input id="f-day" name="day" type="date" aria-describedby="e-day"><p class="err" id="e-day"></p></div>
+        <div class="field wide"><label for="f-comment">Комментарий <small>необязательно</small></label><textarea id="f-comment" name="comment" rows="2" maxlength="1000"></textarea></div>
+        <div class="field wide" data-field="consent"><label class="check"><input type="checkbox" id="f-consent" name="consent" required aria-describedby="e-consent"><span>Согласен на обработку персональных данных по <a href="privacy.html" target="_blank" rel="noopener">политике</a></span></label><p class="err" id="e-consent"></p></div>
+        <button class="btn wide" type="submit" id="f-submit"><span>Отправить заявку</span></button>
+        <div class="result wide" id="result" tabindex="-1" role="status" hidden></div>
+      </form>
+    </section>
+  </div>
+</div>
+</main>
+<footer class="footer"><div class="wrap footer-in">
+  <div><a class="logo" href="index.html"><svg class="logo-svg" viewBox="-14 -7 164 54" role="img" aria-label="Блик"><g transform="skewX(-10)"><g fill="currentColor"><path fill-rule="evenodd" d="M0 0H29V9H10V15H19A12.5 12.5 0 0 1 19 40H0ZM10 24V31H18.500A3.500 3.500 0 0 0 18.500 24Z"/><path d="M41 0H69V40H59V9H51V27C51 36 47 40 37 40V31C40 31 41 30 41 27Z"/><path d="M76 0H86V40H76ZM100 0H110V40H100ZM117 0H127V15L138 0H150L136.500 18.500 151 40H139L130 25.500 127 29.500V40H117Z"/></g><path fill="#e3142a" d="M82 47H92L105 -7H95Z"/></g></svg></a><p>Детейлинг в&nbsp;Екатеринбурге, Уфе и&nbsp;Казани</p></div>
+  <nav aria-label="Разделы сайта"><a href="services.html">Услуги и цены</a><a href="about.html">О студии</a><a href="care.html">Уход</a><a href="faq.html">Вопросы</a></nav>
+  <p><a data-phone href="contacts.html">Телефон</a><br><a data-telegram href="contacts.html">Telegram</a><br><span data-hours></span></p>
+  <p><a href="contacts.html">Адреса студий</a><br><a href="privacy.html">Политика обработки данных</a><br><button type="button" class="link" id="cookie-open">Настройки куки</button></p>
+</div></footer>
+<nav class="dock" aria-label="Быстрое меню"><a href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/></svg><span>Главная</span></a><a href="services.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Услуги</span></a><a href="cart.html" data-cart aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4zM8.500 8V6.500a3.500 3.500 0 0 1 7 0V8"/></svg><span data-dock-sum>Корзина</span><b class="badge" hidden></b></a><a href="contacts.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A15 15 0 0 1 4 5a1 1 0 0 1 1-1z"/></svg><span>Контакты</span></a><button type="button" popovertarget="more-pop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.1M12 12h.1M19 12h.1" stroke-width="3.500"/></svg><span>Ещё</span></button></nav>
+<div class="pop pop-more" id="more-pop" popover><a href="about.html">О студии</a><a href="care.html">Уход</a><a href="faq.html">Вопросы</a><a href="privacy.html">Политика данных</a></div>
+<div class="pop pop-city" id="city-pop" popover><p>Ваш город</p><div data-city-list></div></div>
+<div class="cookie" id="cookie" role="region" aria-label="Куки" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

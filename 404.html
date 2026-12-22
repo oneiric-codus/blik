@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<script>
+/* Страница 404 открывается по любому, даже вложенному адресу.
+   Находим корень сайта, чтобы стили и картинки загрузились и в подпапке. */
+(function () {
+  if (location.protocol === 'file:') return;
+  var parts = location.pathname.split('/').slice(1, -1), roots = ['/'], p = '/';
+  if (/\/404(\.html)?$/.test(location.pathname)) roots = [location.pathname.replace(/[^/]*$/, '')];
+  else {
+    parts.forEach(function (x) { if (x) { p += x + '/'; roots.push(p); } });
+    /* На GitHub Pages сайт обычно лежит в первой папке адреса */
+    if (/\.github\.io$/.test(location.hostname) && roots.length > 1) roots.unshift(roots.splice(1, 1)[0]);
+  }
+  var root = roots[0];
+  for (var i = 0; i < roots.length && roots.length > 1; i++) {
+    try {
+      var r = new XMLHttpRequest();
+      r.open('HEAD', roots[i] + 'css/style.css', false); r.send();
+      if (r.status === 200 && /css/.test(r.getResponseHeader('Content-Type') || '')) { root = roots[i]; break; }
+    } catch (e) {}
+  }
+  document.write('<base href="' + root.replace(/"/g, '%22') + '">');
+})();
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Страница не найдена | Блик</title>
+<meta name="description" content="Такой страницы нет.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0a0a0c">
+<link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:slnt,wght@-12..0,400..900&display=swap">
+<script>document.documentElement.className='js'</script>
+<script src="data.js" defer blocking="render"></script>
+<script src="js/calc.js" defer blocking="render"></script>
+<script src="js/zones.js" defer></script>
+<script src="js/app.js" defer blocking="render"></script>
+<script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
+</head>
+<body class="p-404">
+<a class="skip" href="#main">К содержанию</a>
+<header class="header"><div class="wrap header-in">
+  <a class="logo" href="index.html"><svg class="logo-svg" viewBox="-14 -7 164 54" role="img" aria-label="Блик"><g transform="skewX(-10)"><g fill="currentColor"><path fill-rule="evenodd" d="M0 0H29V9H10V15H19A12.5 12.5 0 0 1 19 40H0ZM10 24V31H18.500A3.500 3.500 0 0 0 18.500 24Z"/><path d="M41 0H69V40H59V9H51V27C51 36 47 40 37 40V31C40 31 41 30 41 27Z"/><path d="M76 0H86V40H76ZM100 0H110V40H100ZM117 0H127V15L138 0H150L136.500 18.500 151 40H139L130 25.500 127 29.500V40H117Z"/></g><path fill="#e3142a" d="M82 47H92L105 -7H95Z"/></g></svg></a>
+  <nav class="nav" aria-label="Основное меню"><a href="services.html">Услуги</a><a href="about.html">О студии</a><a href="care.html">Уход</a><a href="faq.html">Вопросы</a><a href="contacts.html">Контакты</a></nav>
+  <button class="city-btn" type="button" popovertarget="city-pop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.500 7-11.500a7 7 0 0 0-14 0C5 14.500 12 21 12 21zM12 11.500a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg><span data-city>Город</span></button>
+  <a class="head-tel" data-phone-link href="contacts.html" aria-label="Позвонить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A15 15 0 0 1 4 5a1 1 0 0 1 1-1z"/></svg><span data-phone-text>Телефон</span></a>
+  <a class="cart-btn" href="cart.html" data-cart><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4zM8.500 8V6.500a3.500 3.500 0 0 1 7 0V8"/></svg><span class="cart-txt">Корзина</span><b class="badge" hidden></b></a>
+</div></header>
+<main id="main">
+<section class="lost"><img src="images/404.webp" srcset="images/404-800.webp 800w, images/404.webp 1536w" sizes="max(100vw,130vh)" width="1536" height="1024" fetchpriority="high" alt="Пустой бокс, лампа горит, следы шин ведут к открытым воротам">
+<div class="wrap"><p class="num">404</p><h1>Здесь уже пусто</h1><p>Машину забрали, а страницу перенесли. Или в адресе опечатка.</p><p class="acts"><a class="btn" href="index.html"><span>На главную</span></a><a class="btn btn-ghost" href="services.html"><span>Услуги</span></a></p></div></section>
+</main>
+<footer class="footer"><div class="wrap footer-in">
+  <div><a class="logo" href="index.html"><svg class="logo-svg" viewBox="-14 -7 164 54" role="img" aria-label="Блик"><g transform="skewX(-10)"><g fill="currentColor"><path fill-rule="evenodd" d="M0 0H29V9H10V15H19A12.5 12.5 0 0 1 19 40H0ZM10 24V31H18.500A3.500 3.500 0 0 0 18.500 24Z"/><path d="M41 0H69V40H59V9H51V27C51 36 47 40 37 40V31C40 31 41 30 41 27Z"/><path d="M76 0H86V40H76ZM100 0H110V40H100ZM117 0H127V15L138 0H150L136.500 18.500 151 40H139L130 25.500 127 29.500V40H117Z"/></g><path fill="#e3142a" d="M82 47H92L105 -7H95Z"/></g></svg></a><p>Детейлинг в&nbsp;Екатеринбурге, Уфе и&nbsp;Казани</p></div>
+  <nav aria-label="Разделы сайта"><a href="services.html">Услуги и цены</a><a href="about.html">О студии</a><a href="care.html">Уход</a><a href="faq.html">Вопросы</a></nav>
+  <p><a data-phone href="contacts.html">Телефон</a><br><a data-telegram href="contacts.html">Telegram</a><br><span data-hours></span></p>
+  <p><a href="contacts.html">Адреса студий</a><br><a href="privacy.html">Политика обработки данных</a><br><button type="button" class="link" id="cookie-open">Настройки куки</button></p>
+</div></footer>
+<nav class="dock" aria-label="Быстрое меню"><a href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/></svg><span>Главная</span></a><a href="services.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Услуги</span></a><a href="cart.html" data-cart><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4zM8.500 8V6.500a3.500 3.500 0 0 1 7 0V8"/></svg><span data-dock-sum>Корзина</span><b class="badge" hidden></b></a><a href="contacts.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A15 15 0 0 1 4 5a1 1 0 0 1 1-1z"/></svg><span>Контакты</span></a><button type="button" popovertarget="more-pop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.1M12 12h.1M19 12h.1" stroke-width="3.500"/></svg><span>Ещё</span></button></nav>
+<div class="pop pop-more" id="more-pop" popover><a href="about.html">О студии</a><a href="care.html">Уход</a><a href="faq.html">Вопросы</a><a href="privacy.html">Политика данных</a></div>
+<div class="pop pop-city" id="city-pop" popover><p>Ваш город</p><div data-city-list></div></div>
+<div class="cookie" id="cookie" role="region" aria-label="Куки" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
