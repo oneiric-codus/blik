@@ -26,6 +26,10 @@ window.SITE = {
      Счётчик включается только после согласия на куки. Пока пусто, статистики нет. */
   METRIKA_ID: '',
 
+  /* Красивые адреса без .html (/services вместо /services.html).
+     GitHub Pages их понимает. Если на другом хостинге страницы не откроются, поставьте false. */
+  CLEAN_URLS: true,
+
   /* ---------- 2. КУДА ОТПРАВЛЯТЬ ЗАЯВКИ ----------
      Адрес, который принимает POST с JSON. Пока пусто, сайт покажет
      готовый текст заявки с кнопками «Скопировать» и «Открыть Telegram». */
@@ -141,9 +145,10 @@ window.SITE = {
 
   /* ---------- 7. МАШИНЫ ----------
      Порядок = порядок цен. wheels: центры колёс и радиус на фото 1536 x 610, нужны для вращения. */
+  /* roof: высота крыши на фото, по ней надпись на главной прячется за кузов */
   cars: [
-    { id: 'sedan', forWhom: 'седана', name: 'Седан, хэтчбек', short: 'Седан', examples: 'Solaris, Camry, Octavia', image: 'images/car-sedan', wheel: 'images/wheel-sedan.webp', wheels: [[273, 450, 112], [1215, 450, 112]] },
-    { id: 'crossover', forWhom: 'кроссовера', name: 'Кроссовер', short: 'Кроссовер', examples: 'Creta, Tiggo, RAV4', image: 'images/car-crossover', wheel: 'images/wheel-crossover.webp', wheels: [[292, 480, 120], [1234, 480, 120]] },
-    { id: 'suv', forWhom: 'внедорожника', name: 'Внедорожник, минивэн', short: 'Внедорожник', examples: 'Land Cruiser, Tank 500, Staria', image: 'images/car-suv', wheel: 'images/wheel-suv.webp', wheels: [[273, 480, 121], [1226, 480, 121]] }
+    { id: 'sedan', forWhom: 'седана', name: 'Седан, хэтчбек', short: 'Седан', examples: 'Solaris, Camry, Octavia', image: 'images/car-sedan', wheel: 'images/wheel-sedan.webp', roof: 88, wheels: [[273, 450, 112], [1215, 450, 112]] },
+    { id: 'crossover', forWhom: 'кроссовера', name: 'Кроссовер', short: 'Кроссовер', examples: 'Creta, Tiggo, RAV4', image: 'images/car-crossover', wheel: 'images/wheel-crossover.webp', roof: 48, wheels: [[292, 480, 120], [1234, 480, 120]] },
+    { id: 'suv', forWhom: 'внедорожника', name: 'Внедорожник, минивэн', short: 'Внедорожник', examples: 'Land Cruiser, Tank 500, Staria', image: 'images/car-suv', wheel: 'images/wheel-suv.webp', roof: 32, wheels: [[273, 480, 121], [1226, 480, 121]] }
   ]
 };

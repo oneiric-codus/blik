@@ -2,8 +2,12 @@
 (function () {
   'use strict';
   var S = window.SITE, C = window.Calc, K = S.contacts, KEY = 'blik-cart';
-  var $ = function (id) { return document.getElementById(id); };
-  var all = function (sel, box) { return Array.prototype.slice.call((box || document).querySelectorAll(sel)); };
+  var $ = function (id) { var e = document.getElementById(id); return e && e.closest('.leaving') ? null : e; };
+  /* Страница, которая уезжает при переходе, в выборку не попадает */
+  var all = function (sel, box) { return Array.prototype.filter.call((box || document).querySelectorAll(sel), function (e) { return !e.closest('.leaving'); }); };
+  var phoneView = window.matchMedia('(max-width: 899.98px)');
+  /* На телефоне прокручивается блок страницы, на компьютере весь документ */
+  function scroller() { return phoneView.matches ? $('page') : document.scrollingElement; }
   var calm = window.matchMedia('(prefers-reduced-motion: reduce)');
   var EASE = 'cubic-bezier(.2,.8,.2,1)';
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -12,10 +16,27 @@
   /* ---------- Контакты ---------- */
   var login = K.telegram.replace(/^@/, ''), TG = 'https://t.me/' + encodeURIComponent(login);
   var TEL = 'tel:+' + K.phone.replace(/\D/g, '');
-  all('[data-phone]').forEach(function (a) { a.textContent = K.phone; a.href = TEL; });
-  all('[data-phone-link]').forEach(function (a) { a.href = TEL; a.setAttribute('aria-label', 'Позвонить: ' + K.phone); a.querySelector('[data-phone-text]').textContent = K.phone; });
-  all('[data-telegram]').forEach(function (a) { a.textContent = a.dataset.telegram === 'login' ? '@' + login : 'Telegram'; a.href = TG; a.target = '_blank'; a.rel = 'noopener'; });
-  all('[data-hours]').forEach(function (e) { e.textContent = K.hours; });
+
+  /* ---------- Адреса страниц ---------- */
+  var BASE = new URL('./', document.baseURI).href, WEB = /^https?:$/.test(location.protocol);
+  var CLEAN = S.CLEAN_URLS && WEB && !/^(localhost$|127\.|\[)/.test(location.hostname);
+  var ORDER = ['index', 'services', 'cart', 'contacts'], PAGES = ORDER.concat('about', 'care', 'faq', 'privacy');
+  function pageOf(url) {
+    var u = new URL(url, BASE); if (u.href.indexOf(BASE)) return null;
+    var n = u.href.slice(BASE.length).replace(/[?#].*$/, '').replace(/\.html$/, '') || 'index';
+    return PAGES.indexOf(n) > -1 ? n : null;
+  }
+  function addr(n, tail) { return BASE + (CLEAN ? (n === 'index' ? '' : n) : n + '.html') + (tail || ''); }
+  function links() { if (CLEAN) all('a[href]').forEach(function (l) { var n = pageOf(l.href); if (n && /\.html/.test(l.getAttribute('href'))) l.href = addr(n, new URL(l.href).hash); }); }
+  var here = pageOf(location.href);
+  if (CLEAN && here && /\.html$/.test(location.pathname)) history.replaceState(history.state, '', addr(here, location.search + location.hash));
+
+  function contacts() {
+    all('[data-phone]').forEach(function (a) { a.textContent = K.phone; a.href = TEL; });
+    all('[data-phone-link]').forEach(function (a) { a.href = TEL; a.setAttribute('aria-label', 'Позвонить: ' + K.phone); a.querySelector('[data-phone-text]').textContent = K.phone; });
+    all('[data-telegram]').forEach(function (a) { a.textContent = a.dataset.telegram === 'login' ? '@' + login : 'Telegram'; a.href = TG; a.target = '_blank'; a.rel = 'noopener'; });
+    all('[data-hours]').forEach(function (e) { e.textContent = K.hours; });
+  }
 
   /* ---------- Город и куки ----------
      Город живёт в куки только после согласия, без него помним до закрытия вкладки. */
@@ -44,15 +65,6 @@
     S.cities.forEach(function (c) { var b = el('button', '', c.name); b.type = 'button'; b.dataset.cityId = c.id; b.addEventListener('click', function () { setCity(c.id); var p = b.closest('[popover]'); if (p && p.hidePopover) p.hidePopover(); }); where.append(b); });
   }
   all('[data-city-list]').forEach(cityButtons);
-  all('[data-city-cards]').forEach(function (ul) {
-    S.cities.forEach(function (c) {
-      var li = el('li'), b = el('button', 'btn btn-ghost'), a = el('a', '', K.phone); a.href = TEL; li.setAttribute('data-r', '');
-      b.type = 'button'; b.dataset.cityId = c.id; b.append(el('span')); b.addEventListener('click', function () { setCity(c.id); });
-      var im = el('img'); im.loading = 'lazy'; im.decoding = 'async'; im.width = 1536; im.height = 1024; im.alt = 'Вход в студию «Блик», ' + c.name; im.sizes = '(min-width:900px) 32vw, 100vw'; im.srcset = c.image + '-800.webp 800w, ' + c.image + '.webp 1536w'; im.src = c.image + '-800.webp';
-      li.append(im, el('h3', '', c.name), el('p', '', c.address), el('p', 'mut', K.hours), a, b); ul.append(li);
-    });
-  });
-  if ($('f-city')) { S.cities.forEach(function (c) { var o = el('option', '', c.name + ', ' + c.address); o.value = c.id; $('f-city').append(o); }); $('f-city').addEventListener('change', function () { setCity(this.value, true); }); }
 
   function metrika() {
     var id = +S.METRIKA_ID; if (!id || window.ym) return;
@@ -61,7 +73,7 @@
     window.ym(id, 'init', { trackLinks: true, accurateTrackBounce: true });
   }
   function askCookie() {
-    var c = $('cookie'), p = el('p'), a = el('a', '', 'Подробнее'); a.href = 'privacy.html#cookie-info';
+    var c = $('cookie'), p = el('p'), a = el('a', '', 'Подробнее'); a.href = addr('privacy', '#cookie-info');
     p.append('Используем куки, чтобы запомнить ваш город и показать адрес нужной студии.' + (+S.METRIKA_ID ? ' Ещё они помогают понять, из каких городов к нам заходят.' : '') + ' ', a);
     var list = el('div', 'cookie-city'); list.setAttribute('role', 'group'); list.setAttribute('aria-label', 'Ваш город'); cityButtons(list);
     var row = el('div', 'cookie-act'), yes = el('button', 'btn'), no = el('button', 'link', 'Без куки'); yes.type = no.type = 'button'; yes.append(el('span', '', 'Согласен')); row.append(yes, no);
@@ -71,8 +83,7 @@
     move(c, [{ transform: 'translateY(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: EASE });
   }
   setCity(cityBy(cookie()) ? cookie() : cityBy(box(SS, 'blik-city')) ? box(SS, 'blik-city') : guess(), true);
-  if (box(LS, CK) === 'yes') metrika(); else if (!box(LS, CK)) askCookie();
-  $('cookie-open').addEventListener('click', function () { askCookie(); $('cookie').querySelector('button').focus(); });
+  if (box(LS, CK) === 'yes') metrika(); else if (!box(LS, CK) && here) askCookie(); /* на странице 404 не спрашиваем */
 
   document.querySelector('.skip').addEventListener('click', function (e) { e.preventDefault(); var m = $('main'); m.tabIndex = -1; m.focus(); });
 
@@ -84,7 +95,6 @@
     i.src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '"><path fill="#1e1e24" d="M0 0h' + w + 'v' + h + 'H0z"/><path fill="#d5101f" transform="translate(' + w / 2 + ' ' + h / 2 + ') scale(' + k + ')" d="M-18 27H-6L18-27H6z"/></svg>');
   }
   window.addEventListener('error', function (e) { if (e.target && e.target.tagName === 'IMG') placeholder(e.target); }, true);
-  all('img').forEach(function (i) { if (i.complete && !i.naturalWidth && i.getAttribute('src')) placeholder(i); });
 
   /* ---------- Корзины: у каждого типа машины своя, общие для всех страниц ----------
      carts хранит все корзины, state: та, что открыта сейчас. */
@@ -104,19 +114,19 @@
   function stale() { var r = $('result'); if (r && !r.hidden) { r.hidden = true; r.textContent = ''; } }
   function others() { return S.cars.filter(function (c) { return c.id !== state.car && carts[c.id].selected.length; }); }
   function names(list) { return list.map(function (c) { return c.forWhom; }).join(' и '); }
-  var onCar = function () {}, first = load(), carts = first.carts, state = openCart(first.car), shared = C.fromQuery(location.search);
+  var draw = function () {}, onCar = function () {}, first = load(), carts = first.carts, state = openCart(first.car), shared = C.fromQuery(location.search);
   if (shared) { /* открыли чужую ссылку: берём набор из неё и убираем его из адреса */
     shared.model = carts[shared.car].model; state = shared; save();
-    try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+    try { history.replaceState(history.state, '', location.pathname + location.hash); } catch (e) {}
   }
   function car() { return S.cars[C.carIndex(state.car)]; }
   function count() { return state.selected.length; }
-  function shareUrl() { return new URL('cart.html', document.baseURI).href + C.toQuery(state); }
-  function setCar(id) { if (id === state.car) return; carts[state.car] = parts(state); state = openCart(id); save(); onCar(); render(true); }
+  function shareUrl() { return addr('cart') + C.toQuery(state); }
+  function setCar(id) { if (id === state.car) return; carts[state.car] = parts(state); state = openCart(id); save(); onCar(); draw(true); }
   function put(id, on, from) {
     var was = state.selected; state.selected = C.toggle(was, id, on); save();
     var gone = was.filter(function (x) { return x !== id && state.selected.indexOf(x) < 0; }).map(function (x) { return fullName(x); });
-    render(true);
+    draw(true);
     if (on) { fly(from); toast(gone.length ? 'Заменили: ' + gone.join(', ') : 'В корзине: ' + fullName(id)); } else toast('Убрали: ' + fullName(id));
   }
   function fullName(id) { return C.services[id].full || C.services[id].name; }
@@ -147,12 +157,35 @@
     setTimeout(function () { if (node.dataset.run === id) { node.dataset.run = ''; set(to); } }, 340);
   }
 
+  /* ==========================================================
+     Всё, что относится к содержимому страницы. Запускается при открытии сайта
+     и после каждого перехода; moved = страница приехала без перезагрузки.
+     ========================================================== */
+  var life;
+  function mount(moved) {
+  if (life) life.abort();
+  life = new AbortController(); var till = { signal: life.signal };
+  draw = render; onCar = function () {};
+  contacts(); links();
+  all('[data-city-cards]').forEach(function (ul) {
+    S.cities.forEach(function (c) {
+      var li = el('li'), b = el('button', 'btn btn-ghost'), a = el('a', '', K.phone); a.href = TEL; li.setAttribute('data-r', '');
+      b.type = 'button'; b.dataset.cityId = c.id; b.append(el('span')); b.addEventListener('click', function () { setCity(c.id); });
+      var im = el('img'); im.loading = 'lazy'; im.decoding = 'async'; im.width = 1536; im.height = 1024; im.alt = 'Вход в студию «Блик», ' + c.name; im.sizes = '(min-width:900px) 32vw, 100vw'; im.srcset = c.image + '-800.webp 800w, ' + c.image + '.webp 1536w'; im.src = c.image + '-800.webp';
+      li.append(im, el('h3', '', c.name), el('p', '', c.address), el('p', 'mut', K.hours), a, b); ul.append(li);
+    });
+  });
+  if ($('f-city')) { S.cities.forEach(function (c) { var o = el('option', '', c.name + ', ' + c.address); o.value = c.id; $('f-city').append(o); }); $('f-city').addEventListener('change', function () { setCity(this.value, true); }); }
+  setCity(cityId, true);
+  $('cookie-open').addEventListener('click', function () { askCookie(); $('cookie').querySelector('button').focus(); });
+  all('img').forEach(function (i) { if (i.complete && !i.naturalWidth && i.getAttribute('src')) placeholder(i); });
+
   /* ---------- Машина: въезжает, колёса крутятся, по кузову идёт блик ---------- */
   var views = all('[data-car-view]').map(function (box) { return { box: box, img: box.querySelector('img'), id: null }; });
   var NS = 'http://www.w3.org/2000/svg';
   function shine(v) { var s = v.box.querySelector('.shine'); if (!s || calm.matches) return; s.classList.remove('go'); void s.offsetWidth; s.classList.add('go'); }
   function dress(v, c) {
-    v.id = c.id;
+    v.id = c.id; var hero = v.box.closest('.hero'); if (hero) hero.style.setProperty('--roof', c.roof / 1536);
     all('.wh, .shine, svg', v.box).forEach(function (x) { x.remove(); });
     c.wheels.forEach(function (w) {
       var i = el('img', 'wh'); i.src = c.wheel; i.alt = ''; i.width = i.height = 220;
@@ -162,7 +195,7 @@
     var g = document.createElementNS(NS, 'svg'); g.setAttribute('viewBox', '0 200 1536 610'); g.setAttribute('class', 'zones'); g.setAttribute('aria-hidden', 'true'); v.box.append(g);
   }
   function drive(v, first) {
-    if (first && !v.box.closest('.hero') && document.referrer.indexOf(location.host) > -1 && location.host) return shine(v);
+    if (first && (moved || !v.box.closest('.hero') && location.host && document.referrer.indexOf(location.host) > -1)) return shine(v);
     var w = v.box.offsetWidth, dist = Math.min(w * .9, 900), turn = dist / (w * .073) * 57.3, o = { duration: first ? 1250 : 700, easing: 'cubic-bezier(.12,.75,.2,1)', fill: 'backwards' };
     move(v.box, [{ transform: 'translateX(' + dist + 'px)', opacity: 0 }, { opacity: 1, offset: .25 }, { transform: 'none' }], o);
     all('.wh', v.box).forEach(function (x) { move(x, [{ transform: 'rotate(' + turn + 'deg)' }, { transform: 'rotate(0deg)' }], o); });
@@ -190,7 +223,7 @@
   }
   /* Подсветка того, над чем будем работать */
   function zones(v) {
-    var g = v.box.querySelector('.zones'); if (!g || !window.ZONES || !document.body.classList.contains('p-services')) return;
+    var g = v.box.querySelector('.zones'); if (!g || !window.ZONES || !$('tabs')) return;
     var on = []; state.selected.forEach(function (id) { (C.services[id].zone || []).forEach(function (z) { if (on.indexOf(z) < 0) on.push(z); }); });
     all('path', g).forEach(function (p) { if (on.indexOf(p.dataset.z) < 0) p.remove(); else on.splice(on.indexOf(p.dataset.z), 1); });
     on.forEach(function (z) { var d = window.ZONES[v.id][z]; if (!d) return; var p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.dataset.z = z; g.append(p); });
@@ -209,13 +242,13 @@
   function go(i, focus) {
     i = (i + S.groups.length) % S.groups.length; if (i === open && panel.firstChild) return;
     var dir = i > open ? 1 : -1, first = !panel.firstChild; open = i;
-    try { history.replaceState(null, '', '#' + S.groups[i].id); } catch (e) {}
+    try { history.replaceState(history.state, '', '#' + S.groups[i].id); } catch (e) {}
     drawPanel(); render(false);
     var t = tabs.children[i]; if (focus) t.focus({ preventScroll: true });
     tabs.scrollTo({ left: t.offsetLeft - (tabs.clientWidth - t.offsetWidth) / 2, behavior: first || calm.matches ? 'auto' : 'smooth' });
     if (first) return;
-    var y = panel.getBoundingClientRect().top + window.scrollY - tabs.offsetHeight - document.querySelector('.header').offsetHeight;
-    if (window.scrollY > y) window.scrollTo(0, Math.max(0, y));
+    var s = scroller(), y = panel.getBoundingClientRect().top + s.scrollTop - tabs.offsetHeight - document.querySelector('.header').offsetHeight;
+    if (s.scrollTop > y) s.scrollTop = Math.max(0, y);
     all('.p-head, .svc, .shots, .more, .next', panel).forEach(function (n, k) { move(n, [{ opacity: 0, transform: 'translateX(' + 46 * dir + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: k * 35, easing: EASE, fill: 'backwards' }); });
   }
   function drawPanel() {
@@ -270,7 +303,7 @@
       var n = { ArrowRight: open + 1, ArrowLeft: open - 1, Home: 0, End: S.groups.length - 1 }[e.key];
       if (n != null) { e.preventDefault(); go(n, true); }
     });
-    window.addEventListener('hashchange', function () { var i = groupAt(location.hash); if (i > -1) go(i); });
+    window.addEventListener('hashchange', function () { var i = groupAt(location.hash); if (i > -1) go(i); }, till);
     /* Смахивание влево и вправо листает разделы */
     var sx, sy;
     panel.addEventListener('touchstart', function (e) { sx = e.touches.length === 1 ? e.touches[0].clientX : null; sy = e.touches[0].clientY; }, { passive: true });
@@ -287,23 +320,21 @@
     var slide = function (d) { rail.scrollBy({ left: d * (rail.children[1].offsetLeft - rail.children[0].offsetLeft) * (window.innerWidth > 900 ? 2 : 1), behavior: calm.matches ? 'auto' : 'smooth' }); };
     var arrows = all('[data-rail]'); arrows.forEach(function (b) { b.addEventListener('click', function () { slide(+b.dataset.rail); }); });
     var ends = function () { arrows[0].disabled = rail.scrollLeft < 8; arrows[1].disabled = rail.scrollLeft > rail.scrollWidth - rail.clientWidth - 8; };
-    rail.addEventListener('scroll', ends, { passive: true }); window.addEventListener('resize', ends); ends();
+    rail.addEventListener('scroll', ends, { passive: true }); window.addEventListener('resize', ends, till); ends();
     var px = null, left, drag;
     rail.addEventListener('pointerdown', function (e) { if (e.pointerType !== 'mouse' || e.button) return; px = e.clientX; left = rail.scrollLeft; drag = false; });
-    window.addEventListener('pointermove', function (e) { if (px == null) return; if (Math.abs(e.clientX - px) > 5) { drag = true; rail.classList.add('drag'); } if (drag) rail.scrollLeft = left - (e.clientX - px); });
-    window.addEventListener('pointerup', function () { if (px == null) return; px = null; setTimeout(function () { rail.classList.remove('drag'); drag = false; }, 0); });
+    window.addEventListener('pointermove', function (e) { if (px == null) return; if (Math.abs(e.clientX - px) > 5) { drag = true; rail.classList.add('drag'); } if (drag) rail.scrollLeft = left - (e.clientX - px); }, till);
+    window.addEventListener('pointerup', function () { if (px == null) return; px = null; setTimeout(function () { rail.classList.remove('drag'); drag = false; }, 0); }, till);
     rail.addEventListener('dragstart', function (e) { e.preventDefault(); });
     rail.addEventListener('click', function (e) {
-      if (drag) return e.preventDefault();
-      var a = e.target.closest('.card'); if (a) a.querySelector('img').style.viewTransitionName = 'photo'; /* фото перелетает на страницу услуг */
+      if (drag) e.preventDefault();
     });
-    window.addEventListener('pageshow', function () { all('.card img').forEach(function (i) { i.style.viewTransitionName = ''; }); });
   }
   all('[data-preset]').forEach(function (li) {
     var ids = S.presets[li.dataset.preset], b = li.querySelector('button');
     li.querySelector('.set-list').textContent = ids.map(function (id, i) { var n = fullName(id); return i ? n.charAt(0).toLowerCase() + n.slice(1) : n; }).join(', ');
     b.addEventListener('click', function () {
-      if (li.classList.contains('in-cart')) { location.href = 'cart.html'; return; }
+      if (li.classList.contains('in-cart')) { visit(addr('cart')); return; }
       ids.forEach(function (id) { state.selected = C.toggle(state.selected, id, true); }); save(); render(true); fly(b); toast('Набор в корзине');
     });
   });
@@ -362,8 +393,8 @@
     drawCar(live);
   }
   function refresh() { var o = load(); if (JSON.stringify(o) !== JSON.stringify({ car: state.car, carts: carts })) { carts = o.carts; state = openCart(o.car); stale(); onCar(); render(false); } }
-  window.addEventListener('pageshow', function (e) { if (e.persisted) refresh(); });
-  window.addEventListener('storage', function (e) { if (e.key === KEY) refresh(); });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) refresh(); }, till);
+  window.addEventListener('storage', function (e) { if (e.key === KEY) refresh(); }, till);
 
   /* ---------- Заявка ---------- */
   var form = $('form');
@@ -502,7 +533,7 @@
   if ($('stack')) all('[data-l]', $('layer-seg')).forEach(function (b) {
     b.setAttribute('aria-pressed', b.classList.contains('on'));
     b.addEventListener('click', function () {
-      var x = LAYERS[b.dataset.l]; $('stack').dataset.l = b.dataset.l; $('layer-text').textContent = x[0]; $('layer-link').textContent = x[1]; $('layer-link').href = 'services.html#' + x[2];
+      var x = LAYERS[b.dataset.l]; $('stack').dataset.l = b.dataset.l; $('layer-text').textContent = x[0]; $('layer-link').textContent = x[1]; $('layer-link').href = addr('services', '#' + x[2]);
       all('[data-l]', $('layer-seg')).forEach(function (o) { o.classList.toggle('on', o === b); o.setAttribute('aria-pressed', o === b); });
     });
   });
@@ -528,15 +559,89 @@
     hidden.forEach(function (x) { io.observe(x); });
   } else hidden.forEach(function (x) { x.classList.add('in'); });
 
+  render(false);
+  /* Остальные машины подгружаем заранее, чтобы переключались сразу */
+  if (views.length && seg) { var warm = function () { setTimeout(function () { S.cars.forEach(function (c) { new Image().src = c.image + '-800.webp'; new Image().src = c.wheel; }); }, 600); }; if (document.readyState === 'complete') warm(); else window.addEventListener('load', warm, till); }
+  }
+
   /* ---------- Разметка для поисковиков: заглушки в неё не попадают ---------- */
   if (!document.querySelector('meta[name=robots]')) {
     var ld = { '@context': 'https://schema.org', '@type': 'LocalBusiness', name: 'Блик', description: document.querySelector('meta[name=description]').content, areaServed: S.cities.map(function (c) { return c.name; }) };
-    if (/^https?:/.test(location.protocol)) { ld.url = new URL('./', document.baseURI).href; ld.image = new URL('images/og.jpg', document.baseURI).href; var cn = el('link'); cn.rel = 'canonical'; cn.href = location.origin + location.pathname; document.head.append(cn); }
+    if (/^https?:/.test(location.protocol)) { ld.url = new URL('./', document.baseURI).href; ld.image = new URL('images/og-blik.jpg', document.baseURI).href; var cn = el('link'); cn.rel = 'canonical'; cn.href = here ? addr(here) : location.origin + location.pathname; document.head.append(cn); }
     if (!K.demo) { ld.telephone = K.phone; ld.location = S.cities.map(function (c) { return { '@type': 'Place', name: 'Блик, ' + c.name, address: { '@type': 'PostalAddress', addressLocality: c.name, streetAddress: c.address, addressCountry: 'RU' } }; }); }
     var sc = el('script'); sc.type = 'application/ld+json'; sc.textContent = JSON.stringify(ld); document.head.append(sc);
   }
 
-  render(false);
-  /* Остальные машины подгружаем заранее, чтобы переключались сразу */
-  if (views.length && seg) window.addEventListener('load', function () { setTimeout(function () { S.cars.forEach(function (c) { new Image().src = c.image + '-800.webp'; new Image().src = c.wheel; }); }, 600); });
+  /* ---------- Переходы без перезагрузки: старая страница уезжает, новая приезжает ---------- */
+  var store = {}, texts = {}, turn = 0, key;
+  try { store = JSON.parse(sessionStorage.getItem('blik-y')) || {}; } catch (e) {}
+  function tabOf(n) { var i = ORDER.indexOf(n); return i < 0 ? ORDER.length : i; }
+  function mark(n) {
+    all('.nav a, .dock a, .pop-more a, .cart-btn').forEach(function (l) { if (pageOf(l.href) === n) l.setAttribute('aria-current', 'page'); else l.removeAttribute('aria-current'); });
+    var dock = document.querySelector('.dock'), at = tabOf(n); dock.style.setProperty('--at', at); dock.querySelector('button').classList.toggle('cur', at === ORDER.length);
+  }
+  function page(n) {
+    return texts[n] || (texts[n] = fetch(BASE + n + '.html').then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })).catch(function (e) { delete texts[n]; throw e; });
+  }
+  function keep() { if (key) store[key] = Math.round(scroller().scrollTop); }
+  function visit(url, back) {
+    var n = pageOf(url), u = new URL(url, BASE);
+    if (!WEB || !here || !n) { location.href = url; return; }
+    if (n === here && !back) {
+      if (u.hash && u.hash !== location.hash) location.hash = u.hash;
+      else scroller().scrollTo({ top: 0, behavior: calm.matches ? 'auto' : 'smooth' });
+      mark(n); turn++; return;
+    }
+    var my = ++turn; mark(n);
+    page(n).then(function (text) { if (my === turn) swap(n, u, text, back); }, function () { if (my === turn) location.href = url; });
+  }
+  function swap(n, u, text, back) {
+    var doc = new DOMParser().parseFromString(text, 'text/html'), old = $('page'), next = document.adoptNode(doc.querySelector('.page'));
+    var phone = phoneView.matches, y = old.scrollTop, r = old.getBoundingClientRect();
+    var dir = tabOf(n) === tabOf(here) ? (PAGES.indexOf(n) > PAGES.indexOf(here) ? 1 : -1) : tabOf(n) > tabOf(here) ? 1 : -1;
+    keep();
+    document.querySelectorAll('.leaving').forEach(function (x) { x.remove(); });
+    if (back) key = history.state && history.state.k;
+    else { key = 'k' + Date.now() + Math.random().toString(36).slice(2, 6); history.pushState({ k: key }, '', addr(n, u.search + u.hash)); }
+    all('input[type=radio]', old).forEach(function (i) { i.removeAttribute('name'); });
+    old.classList.add('leaving'); old.inert = true;
+    old.style.cssText = 'position:fixed;left:0;width:100%;top:' + r.top + 'px;height:' + r.height + 'px';
+    document.body.insertBefore(next, old); if (phone) old.scrollTop = y;
+    document.title = doc.title; here = n;
+    var ds = doc.querySelector('meta[name=description]'); if (ds) document.querySelector('meta[name=description]').content = ds.content;
+    var cn = document.querySelector('link[rel=canonical]'); if (cn) cn.href = addr(n);
+    if (window.ym && +S.METRIKA_ID) window.ym(+S.METRIKA_ID, 'hit', location.href);
+    mount(true); mark(n);
+    var to = u.hash && n !== 'services' && $(decodeURIComponent(u.hash.slice(1)));
+    scroller().scrollTop = back ? store[key] || 0 : 0; if (to && !back) to.scrollIntoView();
+    var m = $('main'); m.tabIndex = -1; m.focus({ preventScroll: true });
+    var far = phone ? '100%' : '70px', o = { duration: phone ? 340 : 300, easing: 'cubic-bezier(.25,.8,.25,1)', fill: 'both' };
+    var run = move(next, [{ transform: 'translateX(' + (dir < 0 ? '-' : '') + far + ')', opacity: phone ? 1 : 0 }, { transform: 'none', opacity: 1 }], o);
+    move(old, [{ transform: 'none', opacity: 1 }, { transform: 'translateX(' + (dir < 0 ? '' : '-') + far + ')', opacity: phone ? 1 : 0 }], o);
+    if (run) setTimeout(function () { old.remove(); run.cancel(); }, o.duration + 30); else old.remove();
+  }
+  document.addEventListener('click', function (e) {
+    var l = e.target.closest && e.target.closest('a[href]');
+    if (!l || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || l.target || !WEB || !here || !pageOf(l.href)) return;
+    if (l.getAttribute('href').charAt(0) === '#') return;
+    e.preventDefault(); var p = l.closest('[popover]'); if (p && p.hidePopover) p.hidePopover();
+    visit(l.href);
+  });
+  if (WEB && here) {
+    history.scrollRestoration = 'manual';
+    key = history.state && history.state.k; if (!key) { key = 'k' + Date.now(); history.replaceState({ k: key }, ''); }
+    window.addEventListener('popstate', function () {
+      var n = pageOf(location.href);
+      if (n && n === here) { turn++; mark(n); key = history.state && history.state.k; if (!key) { key = 'k' + Date.now(); history.replaceState({ k: key }, ''); } }
+      else visit(location.href, true);
+    });
+    window.addEventListener('pagehide', function () { keep(); try { sessionStorage.setItem('blik-y', JSON.stringify(store)); } catch (e) {} });
+    /* Тексты остальных страниц берём заранее, чтобы переход был мгновенным */
+    window.addEventListener('load', function () { if (navigator.connection && navigator.connection.saveData) return; PAGES.forEach(function (n, i) { if (n !== here) setTimeout(function () { page(n).catch(function () {}); }, 400 + i * 120); }); });
+  }
+
+  mount(false);
+  if (here) mark(here);
+  if (store[key]) scroller().scrollTop = store[key];
+  else if (location.hash && here !== 'services') { var aim = $(decodeURIComponent(location.hash.slice(1))); if (aim) aim.scrollIntoView(); }
 })();
